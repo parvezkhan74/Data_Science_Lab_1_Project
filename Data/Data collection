@@ -1,0 +1,16 @@
+library(tidyverse)
+library(dplyr)
+library(rvest)
+##Creating variables that will contain the tables and data
+table_data <- vector("list", 22)
+## Extracting first table from all the 22 pages 
+for(i in 1:22)
+{
+dat<- read_html(paste0("https://www.census2011.co.in/district.php?page=",i))
+table<- html_table(dat)
+table_data[[i]]<- table[[1]]
+}
+## Combining all 22 tables into a single table and deleting first column
+comb_table <- bind_rows(table_data)%>%select(-`#`)
+## Arranging table in alphabetical order of state and then districts
+district_data  <- comb_table %>% arrange(State,District)
