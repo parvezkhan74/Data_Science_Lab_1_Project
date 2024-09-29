@@ -1,6 +1,10 @@
 library(tidyverse)
 library(dplyr)
 library(rvest)
+library(xml2)
+library(stringr)
+
+
 ##Creating variables that will contain the tables and data
 table_data <- vector("list", 22)
 ## Extracting first table from all the 22 pages 
@@ -14,3 +18,29 @@ table_data[[i]]<- table[[1]]
 comb_table <- bind_rows(table_data)%>%select(-`#`)
 ## Arranging table in alphabetical order of state and then districts
 district_data  <- comb_table %>% arrange(State,District)
+
+
+## scrapping child sex ratios and literacy rates
+
+base_url <- "https://www.census2011.co.in"
+
+## creating lists to store scrapped data
+literacy_rates <- vector("list",length=22*30)
+sex_ratio <- vector("list",length=22*30)
+
+for(i in 1:22)
+{
+  dat<- read_html(paste0("https://www.census2011.co.in/district.php?page=",i))
+  ref_links <- dat %>% html_elements(".alignleft a")
+  ref_links <- ref_links[seq(1, length(ref_links), by = 2)]
+  href_links <- ref_links %>% html_attr("href")
+  full_urls <- url_absolute(href_links, base = base_url)
+  
+  for(j in 1:30){
+  district<-read_html(full_urls[[j]])
+  m_f_litrate  <-  district %>% html_elements(".text-sm-start.mb-0") %>% html_text
+  k=(i-1)*30 +j
+  literacy_rates[k] <- m_f_litrate[2]
+  sex_ratio[k] <- m_f_litrate[3]
+  }
+}
