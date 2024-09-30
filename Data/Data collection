@@ -1,46 +1,77 @@
 library(tidyverse)
 library(dplyr)
 library(rvest)
-library(xml2)
-library(stringr)
 
 
-##Creating variables that will contain the tables and data
+## Creating vectors that will contain the tables and links
 table_data <- vector("list", 22)
-## Extracting first table from all the 22 pages 
+dist_url_list <- vector("list", 22)
+
 for(i in 1:22)
 {
-dat<- read_html(paste0("https://www.census2011.co.in/district.php?page=",i))
-table<- html_table(dat)
-table_data[[i]]<- table[[1]]
+  ## Extracting first table from all the 22 pages
+  dat <- read_html(paste0("https://www.census2011.co.in/district.php?page=",i))
+  table <- html_table(dat)
+  table_data[[i]] <- table[[1]]
+  
+  ## Extracting urls of each district from current page
+  dist_url_list[[i]] <- html_elements(dat, ".alignleft a") %>% 
+    html_attr("href")
+  
+  ## There was one extra link for each district, so removing them
+  index_len <- length(dist_url_list[[i]])/2
+  index <- numeric(index_len)
+  
+  for (j in 1:index_len) {
+    index[j] <- 2*j - 1
+  }
+  dist_url_list[[i]] <- dist_url_list[[i]][index]
 }
+
 ## Combining all 22 tables into a single table and deleting first column
 comb_table <- bind_rows(table_data)%>%select(-`#`)
-## Arranging table in alphabetical order of state and then districts
-district_data  <- comb_table %>% arrange(State,District)
+
+## Getting all the district urls in a vector
+dist_url <- unlist(dist_url_list)
+dist_url <- paste0("https://www.census2011.co.in", dist_url)
 
 
-## scrapping child sex ratios and literacy rates
+## Making empty numeric vectors for additional columns in the dataset
+population_density <- numeric(640)
+child_sex_ratio <- numeric(640)
+male_literacy <- numeric(640)
+female_literacy <- numeric(640)
 
-base_url <- "https://www.census2011.co.in"
-
-## creating lists to store scrapped data
-literacy_rates <- vector("list",length=22*30)
-sex_ratio <- vector("list",length=22*30)
-
-for(i in 1:22)
-{
-  dat<- read_html(paste0("https://www.census2011.co.in/district.php?page=",i))
-  ref_links <- dat %>% html_elements(".alignleft a")
-  ref_links <- ref_links[seq(1, length(ref_links), by = 2)]
-  href_links <- ref_links %>% html_attr("href")
-  full_urls <- url_absolute(href_links, base = base_url)
+## Extracting data for all the additional columns
+for (i in 1:640) {
+  extra_data <- read_html(dist_url[i]) %>% 
+    html_table() %>% 
+    .[[3]] %>% .[c(8, 11, 13, 14),2] %>% unlist()
   
-  for(j in 1:30){
-  district<-read_html(full_urls[[j]])
-  m_f_litrate  <-  district %>% html_elements(".text-sm-start.mb-0") %>% html_text
-  k=(i-1)*30 +j
-  literacy_rates[k] <- m_f_litrate[2]
-  sex_ratio[k] <- m_f_litrate[3]
-  }
+  population_density[i] <- extra_data[1]
+  child_sex_ratio[i] <- as.numeric(extra_data[2])
+  male_literacy[i] <- as.numeric(extra_data[3]) 
+  female_literacy[i] <- as.numeric(extra_data[4])
 }
+
+
+## Adding the columns to the dataset
+comb_table$`Population-Density` <- gsub(population_density, pattern = ",", replacement = "") %>% 
+  as.numeric()
+comb_table$`Male-Literacy` <- male_literacy
+comb_table$`Female-Literacy` <- female_literacy
+comb_table$`Child-Sex-Ratio` <- child_sex_ratio
+
+
+## Converting some character columns into numeric in the dataset
+comb_table$Population <- gsub(comb_table$Population, pattern = ",", replacement = "") %>% 
+  as.numeric()
+
+comb_table$Growth <- sapply(comb_table$Growth, strsplit, split = " ") %>% 
+  sapply(function(a) a[[1]][1]) %>% as.numeric()
+
+
+## Arranging table in alphabetical order of state and then districts
+district_data  <- comb_table %>% arrange(State,District) %>% 
+  relocate(`Sex-Ratio`, .after = `Child-Sex-Ratio`) %>% 
+  relocate(`Population-Density`, .after = Population)
