@@ -1,0 +1,91 @@
+library(shiny)
+library(ggplot2)
+library(dplyr)
+
+# Load the dataset
+district_data <- read.csv("district_data.csv")
+
+# Define UI for the app
+ui <- fluidPage(
+  titlePanel("DISTRICT DATA"),
+#creating multiple window tabs
+tabsetPanel(
+  tabPanel("Plots",
+  # Sidebar layout with input and output definitions
+  sidebarLayout(
+    sidebarPanel(
+      # Dropdown menu to select a state
+      selectInput("state", "Select a State:",
+                  choices = unique(district_data$State),
+                  selected = unique(district_data$State)[1]),
+      # Dropdown menu to select a factor (column)
+      selectInput("factor", "Select a Factor:",
+                  choices = names(district_data)[4:11],
+                  selected = names(district_data)[4])
+    ),
+    
+    # Main panel with a plot
+    mainPanel(
+      plotOutput("popPlot", height = "600px") # defining height for clarity of plot in case of states having many districts
+    )
+  )
+),
+# Define server logic required to draw the ordered bar plot
+tabPanel("Relations",
+         sidebarLayout(
+           sidebarPanel(
+             selectInput("factor1", "Select parameter for x-axis",
+                         choices = names(district_data)[4:11],
+                         selected = names(district_data)[4]),
+             # Dropdown menu to select a factor (column)
+             selectInput("factor2", "Select parameter for y-axis",
+                         choices = names(district_data)[4:11],
+                         selected = names(district_data)[5])
+             
+         ),
+         mainPanel(
+           plotOutput("rel_plot")
+         )
+     )
+)))
+server <- function(input, output) {
+  
+  output$popPlot <- renderPlot({
+    # Filter the data based on selected state
+    state_data <- district_data %>%
+      filter(State == input$state) %>%
+      arrange(desc(!!sym(input$factor)))  # Dynamically order by selected factor
+    
+    # Create the ordered bar plot
+    ggplot(state_data) +
+      geom_bar(aes(x = reorder(District, !!sym(input$factor)), y = !!sym(input$factor)), stat = "identity",fill="lightblue") + # Use !!sym here for y
+      coord_flip() + geom_text(aes(x= District, y=!!sym(input$factor), label= !!sym(input$factor)), position = position_stack(vjust = 0.5), color = "black")+
+      labs(x = "District", y = (input$factor), title = paste(input$factor, "of Districts in", input$state))
+  })
+  
+  ##Second tab plot
+  output$rel_plot <- renderPlot({
+    # Create a scatter plot showing the relationship between two selected factors
+    p<- ggplot(district_data, aes_string(x = input$factor1, y = input$factor2)) +
+      geom_point(color = "blue", size = 3, alpha = 0.6) +
+      geom_smooth(method = "lm", color = "red", se = TRUE) +  # Add linear regression line
+      labs(x = input$factor1, y = input$factor2, 
+           title = paste("Relationship between", input$factor1, "and", input$factor2))
+    #zooming axes when factor selected is population or population density
+      if(input$factor1== "Population.Density"){
+        p<- p+xlim(0,1000)
+        }
+    if(input$factor2=="Population.Density"){
+        p<- p+ylim(0,1000)
+    }
+    if(input$factor2=="Population"){
+      p<- p+ylim(0,6e+06)
+    }
+    if(input$factor1=="Population"){
+      p<- p+xlim(0,6e+06)
+    }
+    p 
+  })
+}
+# Run the application 
+shinyApp(ui = ui, server = server)
