@@ -56,11 +56,11 @@ for (i in 1:640) {
 
 
 ## Adding the columns to the dataset
-comb_table$`Population-Density` <- gsub(population_density, pattern = ",", replacement = "") %>% 
+comb_table$Population_Density <- gsub(population_density, pattern = ",", replacement = "") %>% 
   as.numeric()
-comb_table$`Male-Literacy` <- male_literacy
-comb_table$`Female-Literacy` <- female_literacy
-comb_table$`Child-Sex-Ratio` <- child_sex_ratio
+comb_table$Male_Literacy <- male_literacy
+comb_table$Female_Literacy <- female_literacy
+comb_table$Child_Sex_Ratio <- child_sex_ratio
 
 
 ## Converting some character columns into numeric in the dataset
@@ -74,13 +74,14 @@ comb_table$Growth <- sapply(comb_table$Growth, strsplit, split = " ") %>%
 ## Collecting district codes and adding it to the dataset
 district_code_list <- read.csv("https://raw.githubusercontent.com/nishusharma1608/India-Census-2011-Analysis/refs/heads/master/india-districts-census-2011.csv")[,c(1,4)]
 
-merged_table <- merge(comb_table, district_code_list, by = "Population") %>%
-  rename(`District-Code` = District.code)
+merged_table <- merge(comb_table, district_code_list, by = "Population")
 
 
 ## Arranging table in alphabetical order of state and then districts
 district_data  <- merged_table %>% arrange(State,District) %>% 
+  rename(Sex_Ratio = `Sex-Ratio`) %>% 
+  rename(District_Code = District.code) %>% 
   relocate(Population, .after = State) %>% 
-  relocate(`Sex-Ratio`, .before = `Child-Sex-Ratio`) %>% 
-  relocate(`Population-Density`, .after = Population) %>% 
-  relocate(`District-Code`, .after = State)
+  relocate(Sex_Ratio, .before = Child_Sex_Ratio) %>% 
+  relocate(Population_Density, .after = Population) %>% 
+  relocate(District_Code, .after = State)
