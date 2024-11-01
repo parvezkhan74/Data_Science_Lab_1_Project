@@ -1,54 +1,124 @@
 library(shiny)
+library(shinydashboard)
 library(ggplot2)
 library(dplyr)
+library(sf)
 
 # Load the dataset
 district_data <- read.csv("district_data.csv")
 
-# Define UI for the app
-ui <- fluidPage(
-  titlePanel("DISTRICT DATA"),
-#creating multiple window tabs
-tabsetPanel(
-  tabPanel("Plots",
-  # Sidebar layout with input and output definitions
-  sidebarLayout(
-    sidebarPanel(
-      # Dropdown menu to select a state
-      selectInput("state", "Select a State:",
-                  choices = unique(district_data$State),
-                  selected = unique(district_data$State)[1]),
-      # Dropdown menu to select a factor (column)
-      selectInput("factor", "Select a Factor:",
-                  choices = names(district_data)[4:11],
-                  selected = names(district_data)[4])
-    ),
-    
-    # Main panel with a plot
-    mainPanel(
-      plotOutput("popPlot", height = "600px") # defining height for clarity of plot in case of states having many districts
+# Define UI for application 
+ui <- dashboardPage(
+  skin = "green",
+  
+  dashboardHeader(title = "District Census Data"),
+  
+  dashboardSidebar(
+    sidebarMenu(
+      menuItem("District Dashboard", tabName = "district_dashboard", icon = icon("dashboard")),
+      menuItem("Plots", tabName = "plots", icon = icon("bar-chart")),
+      menuItem("Relations", tabName = "relations", icon = icon("reply")),
+      menuItem("Map", tabName = "map", icon = icon("map"))
+      
+    )
+  ),
+  
+  dashboardBody(
+    tabItems(
+      tabItem("district_dashboard", 
+              selectizeInput("State", label = "Select a State", choices = unique(district_data$State)),
+              selectizeInput("District", label = "Select District", choices = NULL),
+              
+              fluidRow(
+                valueBoxOutput("population"),
+                valueBoxOutput("population_density"),
+                valueBoxOutput("population_growth")
+              ),
+              
+              fluidRow(
+                valueBoxOutput("literacy"),
+                valueBoxOutput("male_literacy"),
+                valueBoxOutput("female_literacy")
+              ),
+              
+              fluidRow(
+                valueBoxOutput("sex_ratio"),
+                valueBoxOutput("child_sex_ratio")
+              )
+      ),
+      
+      tabItem("plots",
+              # Dropdown menu to select a state
+              selectInput("state", "Select a State:",
+                          choices = unique(district_data$State),
+                          selected = unique(district_data$State)[1]),
+              
+              # Dropdown menu to select a factor (column)
+              selectInput("factor", "Select a Factor:",
+                          choices = names(district_data)[5:12],
+                          selected = names(district_data)[5]),
+              
+              plotOutput("popPlot", height = "600px") # defining height for clarity of plot in case of states having many districts
+      ),
+      
+      tabItem("relations",
+              selectInput("factor1", "Select parameter for x-axis",
+                          choices = names(district_data)[5:12],
+                          selected = names(district_data)[5]),
+              # Dropdown menu to select a factor (column)
+              selectInput("factor2", "Select parameter for y-axis",
+                          choices = names(district_data)[5:12],
+                          selected = names(district_data)[6]),
+              
+              plotOutput("rel_plot")
+        
+      )
+              
+              
     )
   )
-),
-# Define server logic required to draw the ordered bar plot
-tabPanel("Relations",
-         sidebarLayout(
-           sidebarPanel(
-             selectInput("factor1", "Select parameter for x-axis",
-                         choices = names(district_data)[4:11],
-                         selected = names(district_data)[4]),
-             # Dropdown menu to select a factor (column)
-             selectInput("factor2", "Select parameter for y-axis",
-                         choices = names(district_data)[4:11],
-                         selected = names(district_data)[5])
-             
-         ),
-         mainPanel(
-           plotOutput("rel_plot")
-         )
-     )
-)))
-server <- function(input, output) {
+  
+)
+
+server <- function(input, output, session) {
+  
+  observeEvent(input$State, {
+    districts <- district_data$District[district_data$State == input$State]
+    updateSelectInput(session, "District", choices = districts)
+  })
+  
+  output$population <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 5], subtitle = "Population", icon = icon("users"))
+  })
+  
+  output$population_density <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 6], subtitle = "Population Density", icon = icon("users"))
+  })
+  
+  output$population_growth <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 7], subtitle = "Population Growth", icon = icon("line-chart"))
+  })
+  
+  output$literacy <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 8], subtitle = "Literacy Rate", icon = icon("book"))
+  })
+  
+  output$male_literacy <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 9], subtitle = "Male Literacy Rate", icon = icon("male"))
+  })
+  
+  output$female_literacy <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 10], subtitle = "Female Literacy Rate", icon = icon("female"))
+  })
+  
+  output$sex_ratio <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 11], subtitle = "Sex Ratio", icon = icon("users"))
+  })
+  
+  output$child_sex_ratio <- renderValueBox({
+    valueBox(district_data[district_data$District == input$District, 12], subtitle = "Child Sex Ratio", icon = icon("children"))
+  })
+  
   
   output$popPlot <- renderPlot({
     # Filter the data based on selected state
@@ -72,11 +142,11 @@ server <- function(input, output) {
       labs(x = input$factor1, y = input$factor2, 
            title = paste("Relationship between", input$factor1, "and", input$factor2))
     #zooming axes when factor selected is population or population density
-      if(input$factor1== "Population.Density"){
-        p<- p+xlim(0,1000)
-        }
+    if(input$factor1== "Population.Density"){
+      p<- p+xlim(0,1000)
+    }
     if(input$factor2=="Population.Density"){
-        p<- p+ylim(0,1000)
+      p<- p+ylim(0,1000)
     }
     if(input$factor2=="Population"){
       p<- p+ylim(0,6e+06)
@@ -87,5 +157,6 @@ server <- function(input, output) {
     p 
   })
 }
-# Run the application 
+
 shinyApp(ui = ui, server = server)
+
