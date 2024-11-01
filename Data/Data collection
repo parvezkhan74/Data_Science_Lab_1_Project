@@ -71,7 +71,16 @@ comb_table$Growth <- sapply(comb_table$Growth, strsplit, split = " ") %>%
   sapply(function(a) a[[1]][1]) %>% as.numeric()
 
 
+## Collecting district codes and adding it to the dataset
+district_code_list <- read.csv("https://raw.githubusercontent.com/nishusharma1608/India-Census-2011-Analysis/refs/heads/master/india-districts-census-2011.csv")[,c(1,4)]
+
+merged_table <- merge(comb_table, district_code_list, by = "Population") %>%
+  rename(`District-Code` = District.code)
+
+
 ## Arranging table in alphabetical order of state and then districts
-district_data  <- comb_table %>% arrange(State,District) %>% 
-  relocate(`Sex-Ratio`, .after = `Child-Sex-Ratio`) %>% 
-  relocate(`Population-Density`, .after = Population)
+district_data  <- merged_table %>% arrange(State,District) %>% 
+  relocate(Population, .after = State) %>% 
+  relocate(`Sex-Ratio`, .before = `Child-Sex-Ratio`) %>% 
+  relocate(`Population-Density`, .after = Population) %>% 
+  relocate(`District-Code`, .after = State)
