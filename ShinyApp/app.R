@@ -1,3 +1,12 @@
+##install.packages("shiny")
+##install.packages("shinydashboard")
+##install.packages("shinydashboardPlus")
+##install.packages("ggplot2")
+##install.packages("dplyr")
+##install.packages("sf")
+##install.packages("leaflet")
+##install.packages("leaflet.extras")
+
 library(shiny)
 library(shinydashboard)
 library(shinydashboardPlus)
