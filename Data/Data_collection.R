@@ -1,3 +1,8 @@
+## install.packages("tidyverse")
+## install.packages("dplyr")
+## install.packages("rvest")
+
+
 library(tidyverse)
 library(dplyr)
 library(rvest)
