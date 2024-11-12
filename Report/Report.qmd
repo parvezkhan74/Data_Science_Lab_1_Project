@@ -1,7 +1,14 @@
 ---
-title: "Report of Group 22"
-author: "Parvez, Adeeba, Tanay"
-date: "11/14/2024"
+title: "Group 22 Report"
+author: "Parvez. Adeeba, Tanay"
+format: 
+  pdf:
+    documentclass: article
+editor: visual
+geometry: margin=1in
+header-includes:
+   - \onehalfspacing
+   - \preto{\@verbatim}{\topsep=3pt \partopsep=3pt } 
 ---
 
 ## 1. Introduction
