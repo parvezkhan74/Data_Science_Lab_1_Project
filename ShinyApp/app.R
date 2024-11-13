@@ -92,6 +92,14 @@ ui <- dashboardPage( # Creating an interactive dashboard app
       
       tabItem("plots",
               tabBox(width = 12,
+                tabPanel("State Wise",
+                      selectInput("fact", "Select a Parameter",
+                                  choices = factor_choices2,
+                                  selected = factor_choices2[6]),
+                              
+                              plotOutput("state_plot", height = "550px", width = "1200px")
+                     ),
+                
                 tabPanel("District Wise",
                       fluidRow(
                         column(width = 6, selectInput("state", "Select a State",
@@ -105,14 +113,6 @@ ui <- dashboardPage( # Creating an interactive dashboard app
                            
               
                            plotOutput("dist_Plot", height = "560px", width = "1200px")
-                ),
-                  
-                tabPanel("State Wise",
-                           selectInput("fact", "Select a Parameter",
-                                       choices = factor_choices2,
-                                       selected = factor_choices2[6]),
-                           
-                           plotOutput("state_plot", height = "550px", width = "1200px")
                 )
               )
              
