@@ -21,6 +21,8 @@ library(leaflet.extras)
 district_data <- read.csv("district_data.csv") %>% 
   .[-1]
 
+state_data <- read.csv("state_data.csv")
+
 shp_data <- st_read("India-Districts-2011Census.shp")
 
 shp_data <- merge(district_data, shp_data[,5:6], by.x = "District.Code", by.y = "censuscode") %>% 
@@ -33,6 +35,12 @@ factor_choices <- c("Population" = "Population", "Population Density" = "Populat
                     "Population Growth" = "Population.Growth", "Literacy" = "Literacy", 
                     "Male Literacy" = "Male.Literacy", "Female Literacy" = "Female.Literacy",
                     "Sex Ratio" = "Sex.Ratio", "Child Sex Ratio" = "Child.Sex.Ratio")
+
+factor_choices2 <- c("Population" = "Population", "Population Density" = "Population_Density", 
+                    "Population Growth" = "Population_Growth", "Literacy" = "Literacy", 
+                    "Male Literacy" = "Male_Literacy", "Female Literacy" = "Female_Literacy",
+                    "Sex Ratio" = "Sex_Ratio", "Child Sex Ratio" = "Child_Sex_Ratio")
+
   
 
 ui <- dashboardPage( # Creating an interactive dashboard app
@@ -83,17 +91,32 @@ ui <- dashboardPage( # Creating an interactive dashboard app
       ),
       
       tabItem("plots",
-              fluidRow(
-                column(width = 5, selectInput("state", "Select a State:",
-                            choices = unique(district_data$State),
-                            selected = unique(district_data$State)[1])),
+              tabBox(width = 12,
+                tabPanel("District Wise",
+                      fluidRow(
+                        column(width = 6, selectInput("state", "Select a State",
+                              choices = unique(district_data$State),
+                              selected = unique(district_data$State)[1])),
                 
-                column(width = 5, selectInput("factor", "Select a Factor:",
-                            choices = factor_choices,
-                            selected = factor_choices[1]))
-              ),
+                           column(width = 6, selectInput("factor", "Select a Parameter",
+                              choices = factor_choices,
+                              selected = factor_choices[1])),
+                      ),  
+                           
               
-              plotOutput("popPlot", height = "615px", width = "1200px")
+                           plotOutput("dist_Plot", height = "560px", width = "1200px")
+                ),
+                  
+                tabPanel("State Wise",
+                           selectInput("fact", "Select a Parameter",
+                                       choices = factor_choices2,
+                                       selected = factor_choices2[6]),
+                           
+                           plotOutput("state_plot", height = "550px", width = "1200px")
+                )
+              )
+             
+      
       ),
       
       tabItem("relations",
@@ -178,17 +201,17 @@ server <- function(input, output, session) {
   })
   
   
-  ## Creating plot for second tab
+  ## Creating plots for second tab
   
-  output$popPlot <- renderPlot({
+  output$dist_Plot <- renderPlot({
     state_data <- district_data %>%
       filter(State == input$state) %>%
       arrange(desc(!!sym(input$factor)))  # Dynamically order by selected factor
     
-    # Create the ordered bar plot
+    # Create the ordered bar plot district-wise for any particular state
     ggplot(state_data) +
       geom_bar(aes(x = reorder(District, !!sym(input$factor)), y = !!sym(input$factor)), 
-               stat = "identity",fill="lightblue") + # Use !!sym here for y
+               stat = "identity",fill="lightblue") + 
       coord_flip() + 
       geom_text(aes(x= District, y=!!sym(input$factor), label= !!sym(input$factor)), 
                                position = position_stack(vjust = 0.5), color = "black") +
@@ -196,6 +219,21 @@ server <- function(input, output, session) {
            title = paste(names(factor_choices[factor_choices == input$factor]), 
                          "of Districts in", input$state)) +
       theme(plot.background = element_rect(color = "black", fill = NA, size = 0.5))
+    
+  })
+  
+  # Creating the ordered bar plot state-wise 
+  output$state_plot <- renderPlot({
+    ggplot(state_data, aes(x = reorder(State, !!sym(input$fact)), y = !!sym(input$fact))) +
+      geom_bar(stat = "identity", fill = "lightblue") +
+      coord_flip() +
+      geom_text(aes(x = State, y=!!sym(input$fact), label= !!sym(input$fact)), 
+                position = position_stack(vjust = 0.5), color = "black") +
+      labs(x = "State", y = (names(factor_choices2[factor_choices2 == input$fact])), 
+           title = paste("State-Wise", names(factor_choices2[factor_choices2 == input$fact]), 
+                         "Plot")) +
+      theme(plot.background = element_rect(color = "black", fill = NA, size = 0.5))
+    
   })
   
   # Creating plot for third tab
@@ -287,7 +325,7 @@ server <- function(input, output, session) {
     
     # Updating the leaflet map
     leafletProxy("map", data = clean_data()) %>%
-      clearShapes() %>%  # Clear existing polygons
+      clearShapes() %>%  
       clearControls() %>% 
       addPolygons(fillColor = ~pal(get(parameter)),
                   color = "black",                         
@@ -302,4 +340,3 @@ server <- function(input, output, session) {
 }
 
 shinyApp(ui = ui, server = server)
-
