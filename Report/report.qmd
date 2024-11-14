@@ -1,0 +1,199 @@
+---
+title: "Simplifying 2011 census data"
+format: 
+  pdf:
+    documentclass: article
+editor: visual
+geometry: margin=1in
+---
+
+## 1. Introduction
+
+### 1.1 Overview
+
+We have explored socio - economic data for districts in India in which we have tried to dive into the unique narrative of each region of India, uncovering patterns in population growth, literacy rates, gender ratios, and more. Socio-economic data presents a rich story, where each district’s data serves as a "character" with its own background and unique attributes. This dataset allows us to visualize and understand these dynamics, turning raw numbers into insights that can shape policies and drive development.\
+Studying this dataset on socio-economic factors across districts in India offers a window into the regional diversity and development patterns within the country. This data-driven understanding can help identify regions that may require targeted interventions, support equitable resource allocation, and enhance policy planning.
+
+### 1.2 Project Motivation & Objective
+
+Here is our *hypothetical* **Problem Statement** for this project:
+
+*The Indian government launched a scheme to provide free education for people upto class 12th. Now, after 10 years, the government wants to assess whether the scheme is truly helping people in order to decide if it should be continued, improved, or abolished as it may be a waste of government funds. The Government also aims to find which districts are thriving well.*
+
+We as data Scientists have collected data of several socio economic factors from the census that could tell about the effectiveness of scheme in different districts and made a data visualization app to discuss which districts had really benefited from the scheme.
+
+### 1.3 Questions We Imposed
+
+Here are a few questions laid down by us looking at the dataset:
+
+-   What is the relationship between overall literacy rates and population density?
+-   Does a higher literacy rate correlate with a more balanced sex ratio?
+-   How do literacy rates and sex ratios compare across different states?
+-   Is there a correlation between literacy rates and population growth across different states or regions?
+-   Are there any notable regional disparities in child sex ratio?
+-   Which districts have the lowest literacy and sex ratio, indicating a need for targeted policy
+-   Are there districts where the disparity between male and female literacy is particularly high, suggesting a need for gender-focused education initiatives
+-   How do child sex ratios vary within states, and are there clusters of districts with low or high ratios?
+
+## 2. Dataset
+
+### 2.1 Source and method of obtaining dataset
+
+The dataset used for the analysis has been taken from 2011 census of India which is a collection of demographic, economic, and social information about the population of India. We have particularly used the dataset where the information of districts were provided.
+
+### 2.2 Describing dataset variables
+
+The dataset we obtained was having data for 640 different districts of India. We scraped the data of 10 variables from the website. These variables are described as follows:
+
+District
+
+:   Contains the name of the district.
+
+State
+
+:   It gives the name of state in which district is located.
+
+Population
+
+:   Gives the figure of the population of the district.
+
+Population density
+
+:   Indicates the number of people living in per square kilometer.
+
+Growth
+
+:   Tells the change in the number of individuals living in a particular area.
+
+Literacy
+
+:   This variable gives the percentage of the adult population aged 15 years and over which are literate (The Census defines a person as a literate if he/she is able to read and write a sentence in any language with proper understanding of what they are reading or writing).
+
+Male literacy
+
+:   This variable gives the percentage of the adult male population aged 15 years and over which are literate .
+
+Female literacy
+
+:   This variable gives the percentage of the adult female population aged 15 years and over which are literate .
+
+Child Sex ratio
+
+:   This gives the number of females per 1000 males in the age group 0–6 years.
+
+Sex Ratio
+
+:   This gives the number of females per 1000 males.
+
+## 3. Obtaining the dataset
+
+### 3.1 Libraries we used in this process
+
+-   rvest
+-   tidyverse
+-   dplyr
+
+### 3.2 Process of scraping the data
+
+We have initialized two vectors for the extracted tables and district URLs for the 22 pages of the Census website. A loop runs through all 22 pages of the Census website, scraping data from each page and first table has been extracted and stored iin variable
+
+Then the district URLs are extracted and are combined in vector. The individual tables from each page are then combined into a single table.
+
+A second loop extracts the population density, child sex ratio, and literacy rates data from the third table on each district's specific page. The values are parsed from the relevant rows, and the extracted data is stored in the pre-defined vectors. We then downloaded a district code list from an external source and merged with the current. We then converted it into a csv file and saved the dataset.
+
+## 4. Bias in the dataset
+
+1.  The Indian census employs a door-to-door survey method so due to logistical issue the data from regional and rural can be underrepresented.
+
+2.  Factors such as migration, homelessness, and difficulty in accessing certain populations (e.g., in conflict zones) can lead to under counting.
+
+3.  The data provided by a person could be false .
+
+In Metropolitan cities people keep moving with a very fast pace which makes it impossible to collect the accurate data.
+
+## 5. Important Visualizations
+
+We now try to answer the imposed question by visualizing the data
+
+#### What is the relationship between overall literacy rates and population density?
+
+```{r}
+ #| warning: false
+ #| message: false
+ #| suppressPackageStartupMessages(library(ggplot2))
+library(ggplot2)
+district_data<- read.csv("district_data.csv")
+    ggplot(district_data, aes_string(x = district_data$Literacy, y = district_data$Population.Density)) +
+      geom_point(color = "blue", size = 3, alpha = 0.6) +
+      geom_smooth(method = "lm", color = "red", se = TRUE) + 
+      labs(x = "Literacy", y="Population density",
+           title = "Relationship between Literacy and population density") +
+      theme(plot.background = element_rect(color = "black", fill = NA, size = 0.5))
+    #| warning: false
+    
+```
+
+The graph shows that as literacy increases population density also increases. This could be due to the fact that people migrate to cities for better educational and employment opportunities. This migration results in higher population density.
+
+#### Does a higher literacy rate correlate with a more balanced sex ratio?
+
+```{r}
+ #| warning: false
+ #| message: false
+library(ggplot2)
+district_data<- read.csv("district_data.csv")
+    ggplot(district_data, aes_string(x = district_data$Literacy, y = district_data$Sex.Ratio)) +
+      geom_point(color = "blue", size = 3, alpha = 0.6) +
+      geom_smooth(method = "lm", color = "red", se = TRUE) + 
+      labs(x = "Literacy", y="Sex Ratio",
+           title = "Correlation between Literacy and Sex Ratio") +
+      theme(plot.background = element_rect(color = "black", fill = NA, size = 0.5))
+   
+```
+
+We see that as literacy increases sex ratio become more balanced.
+
+As literacy rates increase, there is often a shift in societal attitudes towards gender equality. Education tends to promote more progressive values, reducing discriminatory practices such as gender-based preferences that can lead to an imbalanced sex ratio. Literacy also fosters awareness of gender equality, reducing gender biases that might favor one gender over another, especially in family planning thus reducing female infanticide.
+
+#### How do literacy rates and sex ratios compare across different states?
+
+We can infer from the heatmap that Kerala have highest literacy and some districts of Mizoram have greater literacy rates
+
+From this heatmap we observe that Kerala have higher sex ratio as compared to other state and also Pauri Garwal district in Uttarakhand have high sex ratio.
+
+#### Is there a correlation between literacy rates and population growth across different states or regions?
+
+```{r}
+ #| warning: false
+ #| message: false
+library(ggplot2)
+district_data<- read.csv("district_data.csv")
+    ggplot(district_data, aes_string(x = district_data$Literacy, y = district_data$Population.Growth)) +
+      geom_point(color = "blue", size = 3, alpha = 0.6) +
+      geom_smooth(method = "lm", color = "red", se = TRUE) + 
+      labs(x = "Literacy", y="Population growth",
+           title = "Correlation between Literacy and Population growth") +
+      theme(plot.background = element_rect(color = "black", fill = NA, size = 0.5))
+    
+
+```
+
+We infer from the graph that as literacy rate increases population growth decreases.This is expected as literate individuals, especially women, are more likely to be aware of family planning methods and have access to information about contraception, enabling them to make informed choices about family size.
+
+#### Are there any notable regional disparities in child sex ratio?
+
+We see from heatmap that Chattisgarh have high child sex ratio whereas Haryana ,Rajasthan and some districts of Maharashtra have low child sex ratio.
+
+#### Are there districts where the disparity between male and female literacy is particularly high?
+
+## 5. Conclusion
+
+This app aims to provide user-friendly interface for visualization of data that can provide insights into the data extracted from census data. We have tried to visualize all the data in an interactive way. However, we can update our app further by classifying the data into rural and urban areas and producing result that are more region specific. We can also collect more data of previous census and compare the current data with it. This can give meaningful insight how different districts of our country have progressed. A further extension of the app could include mapping government performance by integrating information on which party governed a particular district during the census years. By comparing this data with the socio-economic progress of these areas, the app could offer insights into the efficacy of national and regional political parties
+
+## 6. Resources
+
+I would like to express my gratitude to following websites for providing valuable resources and data that were essential to the completion of this project. The information available on the platform greatly contributed to the insights and findings presented here
+
+Data scrapping website : <https://www.census2011.co.in/district.php>
+
+To know about how census is done: <http://new.census.gov.in/census.website/node/325>
