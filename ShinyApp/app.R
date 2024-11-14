@@ -18,12 +18,12 @@ library(leaflet.extras)
 
 # Data
 
-district_data <- read.csv("district_data.csv") %>% 
+district_data <- read.csv("../Data/All Data/district_data.csv") %>% 
   .[-1]
 
-state_data <- read.csv("state_data.csv")
+state_data <- read.csv("../Data/All Data/state_data.csv")
 
-shp_data <- st_read("India-Districts-2011Census.shp")
+shp_data <- st_read("../Data/All Data/India-Districts-2011Census.shp")
 
 shp_data <- merge(district_data, shp_data[,5:6], by.x = "District.Code", by.y = "censuscode") %>% 
   relocate(District.Code, .after = State) %>% arrange(State,District) %>% 
