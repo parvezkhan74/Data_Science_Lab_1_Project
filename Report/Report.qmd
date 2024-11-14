@@ -1,6 +1,6 @@
 ---
 title: "Simplifying 2011 Census Data"
-author: "Parvez. Adeeba, Tanay"
+author: "Parvez Khan, Adeeba Yusuf, Tanay Pathode"
 format: html
 editor: visual
 geometry: margin=1in
