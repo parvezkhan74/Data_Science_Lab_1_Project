@@ -1,3 +1,3 @@
 # Presentation
 
-Presentation files here
+This folder contains the presentation slides.
