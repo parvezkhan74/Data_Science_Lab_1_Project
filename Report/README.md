@@ -1,3 +1,3 @@
 # Report
 
-Your final report and supporting docs
+This foder contains the project report source code and knitted documents.
